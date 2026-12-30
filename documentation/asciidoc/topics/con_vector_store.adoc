@@ -10,4 +10,5 @@ When the application starts, the vector store:
 . Creates an indexed cache for vector search (configurable).
 
 Similarity search uses the {brandname} Ickle query language with the `<->` vector distance operator.
+Each search returns up to `topK` nearest neighbours, as set in the `SearchRequest`.
 The store supports metadata filtering through Ickle query joins on embedded metadata fields.

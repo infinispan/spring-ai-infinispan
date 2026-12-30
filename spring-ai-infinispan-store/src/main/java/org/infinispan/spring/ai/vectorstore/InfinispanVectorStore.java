@@ -78,8 +78,10 @@ public class InfinispanVectorStore extends AbstractObservationVectorStore implem
 	public static final String DEFAULT_METADATA_ITEM = "SpringAiMetadata";
 
 	/**
-	 * The default distance to for the search
+	 * The former default number of nearest neighbours for the search
+	 * @deprecated not used, the search requests {@link SearchRequest#getTopK()} neighbours
 	 */
+	@Deprecated
 	public static final int DEFAULT_DISTANCE = 3;
 
 	/**
@@ -92,8 +94,6 @@ public class InfinispanVectorStore extends AbstractObservationVectorStore implem
 	private final String storeName;
 
 	private final @Nullable String storeConfig;
-
-	private final int distance;
 
 	private final int dimension;
 
@@ -128,7 +128,6 @@ public class InfinispanVectorStore extends AbstractObservationVectorStore implem
 		this.storeConfig = builder.storeConfig;
 		this.createStore = builder.createStore == null ? true : builder.createStore;
 		this.storeName = builder.storeName == null ? DEFAULT_STORE_NAME : builder.storeName;
-		this.distance = builder.distance == null ? DEFAULT_DISTANCE : builder.distance;
 		this.similarity = builder.similarity == null ? DEFAULT_SIMILARITY : builder.similarity;
 		this.packageName = builder.packageName == null ? DEFAULT_PACKAGE : builder.packageName;
 		this.itemName = builder.itemName == null ? DEFAULT_ITEM_NAME : builder.itemName;
@@ -208,9 +207,11 @@ public class InfinispanVectorStore extends AbstractObservationVectorStore implem
 			joinPart = filterExpressionConverter.doJoin();
 		}
 
+		// The number of neighbours has to be positive, even when no results are requested
+		int neighbours = Math.max(1, searchRequest.getTopK());
 		var embedding = this.embeddingModel.embed(searchRequest.getQuery());
 		String vectorQuery = "select i, score(i) from " + this.itemFullName + " i " + joinPart
-				+ " where i.embedding <-> " + Arrays.toString(embedding) + "~" + this.distance + " " + filteringPart;
+				+ " where i.embedding <-> " + Arrays.toString(embedding) + "~" + neighbours + " " + filteringPart;
 
 		Query<Object[]> query = this.remoteCache.query(vectorQuery);
 		List<Object[]> hits = query.maxResults(searchRequest.getTopK()).list();
@@ -380,8 +381,11 @@ public class InfinispanVectorStore extends AbstractObservationVectorStore implem
 		}
 
 		/**
-		 * Infinispan distance for knn query
+		 * Number of nearest neighbours for the knn query
+		 * @deprecated has no effect, use {@link SearchRequest.Builder#topK(int)} to set the
+		 * number of results
 		 */
+		@Deprecated
 		public Builder distance(Integer distance) {
 			this.distance = distance;
 			return this;

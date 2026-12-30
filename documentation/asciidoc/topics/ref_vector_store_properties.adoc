@@ -19,8 +19,8 @@ Properties under the `spring.ai.vectorstore.infinispan` prefix.
 
 | `distance`
 | Integer
-| `3`
-| Maximum distance for kNN vector queries.
+| _none_
+| Deprecated and has no effect. Searches use the `topK` value of the request as the number of nearest neighbours. Remove this property and set `topK` instead.
 
 | `similarity`
 | String

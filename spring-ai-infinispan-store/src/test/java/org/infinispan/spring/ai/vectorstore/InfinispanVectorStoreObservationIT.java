@@ -181,7 +181,6 @@ public class InfinispanVectorStoreObservationIT {
 		public InfinispanVectorStore vectorStoreDefault(EmbeddingModel embeddingModel,
 				RemoteCacheManager infinispanClient, TestObservationRegistry observationRegistry) {
 			return InfinispanVectorStore.builder(infinispanClient, embeddingModel)
-				.distance(100)
 				.observationRegistry(observationRegistry)
 				.customObservationConvention(null)
 				.storeName("observationStore")

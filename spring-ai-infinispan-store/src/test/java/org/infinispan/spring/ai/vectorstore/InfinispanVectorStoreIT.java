@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 import org.awaitility.Awaitility;
 import org.infinispan.client.hotrod.RemoteCache;
@@ -35,6 +36,8 @@ import org.infinispan.commons.util.Version;
 import org.infinispan.testcontainers.InfinispanContainer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -134,6 +137,28 @@ public class InfinispanVectorStoreIT extends BaseVectorStoreTests {
 
 		});
 
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 4, 5 })
+	public void searchReturnsTopKTest(int topK) {
+		executeTest(vectorStore -> {
+			List<Document> numbered = IntStream.rangeClosed(1, 5)
+				.mapToObj(i -> new Document(String.valueOf(i), "Document number " + i, Map.of()))
+				.toList();
+			vectorStore.add(numbered);
+
+			Awaitility.await()
+				.untilAsserted(() -> assertThat(vectorStore.similaritySearch(
+						SearchRequest.builder().query("Document").topK(topK).similarityThresholdAll().build()))
+					.hasSize(topK));
+
+			// Remove the documents and wait until the index no longer returns them
+			vectorStore.delete(numbered.stream().map(Document::getId).toList());
+			Awaitility.await()
+				.until(() -> vectorStore.similaritySearch(
+						SearchRequest.builder().query("Document").topK(5).similarityThresholdAll().build()), hasSize(0));
+		});
 	}
 
 	@Test
@@ -467,7 +492,7 @@ public class InfinispanVectorStoreIT extends BaseVectorStoreTests {
 		@Bean("vectorStore_cosine")
 		public InfinispanVectorStore vectorStoreDefault(EmbeddingModel embeddingModel,
 				RemoteCacheManager infinispanClient) {
-			return InfinispanVectorStore.builder(infinispanClient, embeddingModel).distance(100).build();
+			return InfinispanVectorStore.builder(infinispanClient, embeddingModel).build();
 		}
 
 		@Bean

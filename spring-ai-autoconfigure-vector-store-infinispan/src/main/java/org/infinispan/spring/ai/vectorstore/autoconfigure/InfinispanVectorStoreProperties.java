@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.ai.vectorstore.properties.CommonVectorStoreProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.DeprecatedConfigurationProperty;
 
 /**
  * Configuration properties for Infinispan Vector Store.
@@ -68,6 +69,11 @@ public class InfinispanVectorStoreProperties extends CommonVectorStoreProperties
 		this.storeConfig = storeConfig;
 	}
 
+	/**
+	 * @deprecated has no effect, searches use the {@code topK} value of the request
+	 */
+	@Deprecated
+	@DeprecatedConfigurationProperty(reason = "Has no effect, searches use the topK value of the request.")
 	public @Nullable Integer getDistance() {
 		return this.distance;
 	}
